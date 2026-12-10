@@ -6,6 +6,7 @@ use Magento\Cron\Model\ConfigInterface as CronConfig;
 use Magento\Framework\Acl\Builder as AclBuilder;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Logger\Monolog;
+use Magento\Store\Model\ScopeInterface;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -40,7 +41,7 @@ class ModuleConfigTest extends TestCase
     {
         $scopeConfig = Bootstrap::getObjectManager()->get(ScopeConfigInterface::class);
 
-        $this->assertSame('0', (string)$scopeConfig->getValue(Config::XML_PATH_ENABLED));
+        $this->assertSame('0', (string)$scopeConfig->getValue(Config::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE));
     }
 
     /**
