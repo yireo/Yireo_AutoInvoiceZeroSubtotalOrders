@@ -68,4 +68,35 @@ export function defineAutoInvoiceTests(theme: string) {
         await openOrderInAdmin(page, order);
         await expect(page.locator('#order_status')).toHaveText('Pending');
     });
+
+    test('invoices a free order right after placement without the cron job', async function ({page, browser}) {
+        await configure(page, theme, true, true);
+        const order = await placeOrder(browser, 'free');
+
+        await lookupGuestOrder(page, order.incrementId);
+        await expect(page.locator('body')).toContainText('Processing');
+        await expect(page.locator('a[href*="/sales/guest/invoice/"]').first()).toBeVisible();
+
+        await openOrderInAdmin(page, order);
+        await expect(page.locator('#order_status')).toHaveText('Processing');
+        await expect(page.locator('#order_history_block')).toContainText('Automatically invoiced');
+    });
+
+    test('does not invoice a free order right after placement when the setting is off', async function ({page, browser}) {
+        await configure(page, theme, true, false);
+        const order = await placeOrder(browser, 'free');
+
+        await lookupGuestOrder(page, order.incrementId);
+        await expect(page.locator('body')).toContainText('Pending');
+        await expect(page.locator('a[href*="/sales/guest/invoice/"]')).toHaveCount(0);
+    });
+
+    test('does not invoice an order that still needs to be paid right after placement', async function ({page, browser}) {
+        await configure(page, theme, true, true);
+        const order = await placeOrder(browser, 'paid');
+
+        await lookupGuestOrder(page, order.incrementId);
+        await expect(page.locator('body')).toContainText('Pending');
+        await expect(page.locator('a[href*="/sales/guest/invoice/"]')).toHaveCount(0);
+    });
 }

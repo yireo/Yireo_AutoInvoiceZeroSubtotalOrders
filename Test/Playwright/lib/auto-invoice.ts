@@ -7,6 +7,7 @@ export const HYVA_THEME = 'Hyva/default-csp';
 export const LUMA_THEME = 'Magento/luma';
 
 export const ENABLED_PATH = 'yireo_auto_invoice_zero_subtotal_orders/general/enabled';
+export const INVOICE_ON_PLACEMENT_PATH = 'yireo_auto_invoice_zero_subtotal_orders/general/invoice_on_placement';
 
 export const FREE_PRODUCT = {sku: 'autoinvoice-free-product', name: 'AutoInvoice Free Product', price: 0, tax_class_id: 0};
 export const PAID_PRODUCT = {sku: 'autoinvoice-paid-product', name: 'AutoInvoice Paid Product', price: 10, tax_class_id: 0};
@@ -74,7 +75,7 @@ async function postConfigure(page: Page, payload: Record<string, any>) {
     return data.result ?? {};
 }
 
-export async function configure(page: Page, theme: string, enabled: boolean = true) {
+export async function configure(page: Page, theme: string, enabled: boolean = true, invoiceOnPlacement: boolean = false) {
     const config = {
         'carriers/freeshipping/active': 1,
         'carriers/freeshipping/free_shipping_subtotal': 0,
@@ -86,6 +87,7 @@ export async function configure(page: Page, theme: string, enabled: boolean = tr
         'payment/checkmo/active': 1,
         'admin/security/use_form_key': 0,
         [ENABLED_PATH]: enabled ? 1 : 0,
+        [INVOICE_ON_PLACEMENT_PATH]: invoiceOnPlacement ? 1 : 0,
     };
 
     const result = await postConfigure(page, {theme, product: FREE_PRODUCT, adminUser: ADMIN_USER, config});
@@ -100,7 +102,7 @@ export async function configure(page: Page, theme: string, enabled: boolean = tr
 }
 
 export async function setEnabled(page: Page, enabled: boolean) {
-    await postConfigure(page, {config: {[ENABLED_PATH]: enabled ? 1 : 0}});
+    await postConfigure(page, {config: {[ENABLED_PATH]: enabled ? 1 : 0, [INVOICE_ON_PLACEMENT_PATH]: 0}});
 }
 
 async function rest(page: Page, path: string, data?: Record<string, any>) {
