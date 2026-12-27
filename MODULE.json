@@ -42,11 +42,16 @@
             "path": "yireo_auto_invoice_zero_subtotal_orders/general/enabled",
             "label": "General > Enabled",
             "description": ""
+        },
+        {
+            "path": "yireo_auto_invoice_zero_subtotal_orders/general/invoice_on_placement",
+            "label": "General > Invoice Immediately on Order Placement",
+            "description": ""
         }
     ],
     "tests": {
-        "unit": 3,
-        "integration": 26,
-        "functional": 8
+        "unit": 15,
+        "integration": 44,
+        "functional": 15
     }
 }
