@@ -8,9 +8,6 @@ use Magento\Sales\Api\OrderItemRepositoryInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Invoice;
-use Magento\Sales\Model\Order\Item as OrderItem;
-use Magento\Sales\Model\Order\Payment;
-use Magento\Sales\Model\OrderFactory;
 use Magento\Sales\Model\ResourceModel\Order\Invoice\Collection as InvoiceCollection;
 use Magento\Sales\Model\Service\InvoiceService;
 use Magento\Store\Model\StoreManagerInterface;
@@ -20,6 +17,9 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Yireo\AutoInvoiceZeroSubtotalOrders\Config\Config;
 use Yireo\AutoInvoiceZeroSubtotalOrders\Cron\AutoInvoice;
+use Yireo\AutoInvoiceZeroSubtotalOrders\Model\AutoInvoiceRunner;
+use Yireo\AutoInvoiceZeroSubtotalOrders\Model\OrderInvoicer;
+use Yireo\AutoInvoiceZeroSubtotalOrders\Test\Integration\Traits\CreatesOrders;
 
 /**
  * @magentoAppArea crontab
@@ -27,6 +27,8 @@ use Yireo\AutoInvoiceZeroSubtotalOrders\Cron\AutoInvoice;
  */
 class AutoInvoiceTest extends TestCase
 {
+    use CreatesOrders;
+
     private ObjectManagerInterface $objectManager;
 
     protected function setUp(): void
@@ -323,7 +325,7 @@ class AutoInvoiceTest extends TestCase
 
         $this->getCron(['lockManager' => $lockManager])->execute();
 
-        $this->assertFalse($lockManager->isLocked(AutoInvoice::LOCK_NAME));
+        $this->assertFalse($lockManager->isLocked(AutoInvoiceRunner::LOCK_NAME));
     }
 
     /**
@@ -334,8 +336,8 @@ class AutoInvoiceTest extends TestCase
         $orderRepository = $this->createMock(OrderRepositoryInterface::class);
         $orderRepository->method('getList')->willThrowException(new RuntimeException('Database down'));
         $lockManager = $this->createMock(LockManagerInterface::class);
-        $lockManager->method('lock')->with(AutoInvoice::LOCK_NAME, 0)->willReturn(true);
-        $lockManager->expects($this->once())->method('unlock')->with(AutoInvoice::LOCK_NAME);
+        $lockManager->method('lock')->with(AutoInvoiceRunner::LOCK_NAME, 0)->willReturn(true);
+        $lockManager->expects($this->once())->method('unlock')->with(AutoInvoiceRunner::LOCK_NAME);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Database down');
@@ -381,66 +383,11 @@ class AutoInvoiceTest extends TestCase
 
     private function getCron(array $arguments = []): AutoInvoice
     {
-        return $this->objectManager->create(AutoInvoice::class, $arguments);
-    }
+        $invoicerArguments = array_intersect_key($arguments, array_flip(['invoiceService', 'logger']));
+        $runnerArguments = array_diff_key($arguments, $invoicerArguments);
+        $runnerArguments['orderInvoicer'] = $this->objectManager->create(OrderInvoicer::class, $invoicerArguments);
+        $runner = $this->objectManager->create(AutoInvoiceRunner::class, $runnerArguments);
 
-    private function createOrder(
-        string $incrementId,
-        string $paymentMethod,
-        float $subtotal,
-        ?float $grandTotal,
-        ?int $storeId = null,
-        string $status = 'pending'
-    ): int {
-        $storeId ??= (int)$this->objectManager->get(StoreManagerInterface::class)->getStore()->getId();
-
-        $payment = $this->objectManager->create(Payment::class);
-        $payment->setMethod($paymentMethod);
-
-        $orderItem = $this->objectManager->create(OrderItem::class);
-        $orderItem->setQtyOrdered(1)
-            ->setBasePrice($subtotal)
-            ->setPrice($subtotal)
-            ->setRowTotal($subtotal)
-            ->setBaseRowTotal($subtotal)
-            ->setProductType('simple')
-            ->setName('Test product')
-            ->setSku('test-product-' . $incrementId)
-            ->setStoreId($storeId);
-
-        $order = $this->objectManager->get(OrderFactory::class)->create();
-        $order->setIncrementId($incrementId)
-            ->setState(Order::STATE_NEW)
-            ->setStatus($status)
-            ->setSubtotal($subtotal)
-            ->setBaseSubtotal($subtotal)
-            ->setGrandTotal($grandTotal)
-            ->setBaseGrandTotal($grandTotal)
-            ->setOrderCurrencyCode('USD')
-            ->setBaseCurrencyCode('USD')
-            ->setCustomerIsGuest(true)
-            ->setCustomerEmail('customer@example.com')
-            ->setStoreId($storeId)
-            ->addItem($orderItem)
-            ->setPayment($payment);
-
-        $this->objectManager->get(OrderRepositoryInterface::class)->save($order);
-
-        return (int)$order->getEntityId();
-    }
-
-    private function loadOrder(int $orderId): Order
-    {
-        $order = $this->objectManager->get(OrderFactory::class)->create();
-        $order->load($orderId);
-
-        return $order;
-    }
-
-    private function assertNotInvoiced(int $orderId): void
-    {
-        $order = $this->loadOrder($orderId);
-        $this->assertSame(0, $order->getInvoiceCollection()->getSize());
-        $this->assertSame(Order::STATE_NEW, $order->getState());
+        return $this->objectManager->create(AutoInvoice::class, ['autoInvoiceRunner' => $runner]);
     }
 }

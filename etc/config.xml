@@ -4,6 +4,7 @@
         <yireo_auto_invoice_zero_subtotal_orders>
             <general>
                 <enabled>0</enabled>
+                <invoice_on_placement>0</invoice_on_placement>
             </general>
         </yireo_auto_invoice_zero_subtotal_orders>
     </default>

@@ -41,4 +41,18 @@ class ConfigTest extends TestCase
 
         $this->assertSame('', (new Config($scopeConfig))->getOrderStatus(1));
     }
+
+    public function testIsInvoiceOnPlacementEnabledReadsStoreScopedFlag(): void
+    {
+        $scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $scopeConfig->expects($this->exactly(2))
+            ->method('isSetFlag')
+            ->with('yireo_auto_invoice_zero_subtotal_orders/general/invoice_on_placement', ScopeInterface::SCOPE_STORE, 4)
+            ->willReturnOnConsecutiveCalls(true, false);
+
+        $config = new Config($scopeConfig);
+
+        $this->assertTrue($config->isInvoiceOnPlacementEnabled(4));
+        $this->assertFalse($config->isInvoiceOnPlacementEnabled(4));
+    }
 }

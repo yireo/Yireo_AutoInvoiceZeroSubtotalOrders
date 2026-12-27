@@ -15,6 +15,14 @@
                     <comment>Automatically invoice orders that were placed with the "No Payment Information Required" (free) payment method and a grand total of zero</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
+                <field id="invoice_on_placement" translate="label comment" type="select" sortOrder="2" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Invoice Immediately on Order Placement</label>
+                    <comment>Invoice qualifying orders right after checkout instead of waiting for the next cron run. The cron job remains active as a fallback</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
             </group>
         </section>
     </system>

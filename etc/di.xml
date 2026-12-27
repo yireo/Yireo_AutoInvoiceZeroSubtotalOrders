@@ -15,9 +15,23 @@
         </arguments>
     </virtualType>
 
-    <type name="Yireo\AutoInvoiceZeroSubtotalOrders\Cron\AutoInvoice">
+    <type name="Yireo\AutoInvoiceZeroSubtotalOrders\Model\OrderInvoicer">
         <arguments>
             <argument name="logger" xsi:type="object">Yireo\AutoInvoiceZeroSubtotalOrders\Logger\Logger</argument>
+        </arguments>
+    </type>
+
+    <type name="Yireo\AutoInvoiceZeroSubtotalOrders\Observer\InvoiceOnPlacement">
+        <arguments>
+            <argument name="logger" xsi:type="object">Yireo\AutoInvoiceZeroSubtotalOrders\Logger\Logger</argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="yireo_auto_invoice_zero_subtotal_orders_run" xsi:type="object">Yireo\AutoInvoiceZeroSubtotalOrders\Console\Command\AutoInvoiceCommand</item>
+            </argument>
         </arguments>
     </type>
 </config>

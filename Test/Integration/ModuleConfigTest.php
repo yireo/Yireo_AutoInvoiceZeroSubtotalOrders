@@ -5,6 +5,8 @@ namespace Yireo\AutoInvoiceZeroSubtotalOrders\Test\Integration;
 use Magento\Cron\Model\ConfigInterface as CronConfig;
 use Magento\Framework\Acl\Builder as AclBuilder;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Console\CommandListInterface;
+use Magento\Framework\Event\ConfigInterface as EventConfig;
 use Magento\Framework\Logger\Monolog;
 use Magento\Store\Model\ScopeInterface;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Yireo\AutoInvoiceZeroSubtotalOrders\Config\Config;
 use Yireo\AutoInvoiceZeroSubtotalOrders\Cron\AutoInvoice;
+use Yireo\AutoInvoiceZeroSubtotalOrders\Model\OrderInvoicer;
+use Yireo\AutoInvoiceZeroSubtotalOrders\Observer\InvoiceOnPlacement;
 use Yireo\IntegrationTestHelper\Test\Integration\Traits\AssertModuleIsEnabled;
 use Yireo\IntegrationTestHelper\Test\Integration\Traits\AssertModuleIsRegistered;
 
@@ -44,6 +48,35 @@ class ModuleConfigTest extends TestCase
         $this->assertSame('0', (string)$scopeConfig->getValue(Config::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE));
     }
 
+    public function testInvoiceOnPlacementIsDisabledByDefault(): void
+    {
+        $scopeConfig = Bootstrap::getObjectManager()->get(ScopeConfigInterface::class);
+
+        $this->assertSame(
+            '0',
+            (string)$scopeConfig->getValue(Config::XML_PATH_INVOICE_ON_PLACEMENT, ScopeInterface::SCOPE_STORE)
+        );
+    }
+
+    /**
+     * @magentoAppArea frontend
+     */
+    public function testObserverIsRegisteredAfterCheckoutSubmit(): void
+    {
+        $observers = Bootstrap::getObjectManager()->get(EventConfig::class)->getObservers('checkout_submit_all_after');
+        $instances = array_column($observers, 'instance');
+
+        $this->assertContains(InvoiceOnPlacement::class, $instances);
+    }
+
+    public function testCommandIsRegistered(): void
+    {
+        $commands = Bootstrap::getObjectManager()->get(CommandListInterface::class)->getCommands();
+        $names = array_map(static fn($command) => $command->getName(), $commands);
+
+        $this->assertContains('yireo:auto-invoice:run', $names);
+    }
+
     /**
      * @magentoAppArea adminhtml
      */
@@ -56,8 +89,8 @@ class ModuleConfigTest extends TestCase
 
     public function testCronUsesOwnLogFile(): void
     {
-        $cron = Bootstrap::getObjectManager()->create(AutoInvoice::class);
-        $logger = (new ReflectionProperty(AutoInvoice::class, 'logger'))->getValue($cron);
+        $invoicer = Bootstrap::getObjectManager()->create(OrderInvoicer::class);
+        $logger = (new ReflectionProperty(OrderInvoicer::class, 'logger'))->getValue($invoicer);
 
         $this->assertInstanceOf(Monolog::class, $logger);
         $this->assertSame('yireo_auto_invoice_zero_subtotal_orders', $logger->getName());
