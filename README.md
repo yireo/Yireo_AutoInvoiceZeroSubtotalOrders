@@ -21,7 +21,12 @@ bin/magento module:enable Yireo_AutoInvoiceZeroSubtotalOrders
 ```
 
 ### Configuration
-The module is disabled by default. Enable it under **Stores > Configuration > Yireo > Yireo Auto Invoice Zero Subtotal Orders** (`yireo_auto_invoice_zero_subtotal_orders/general/enabled`), per store view if needed.
+The module is disabled by default. Enable it under **Stores > Configuration > Yireo > Yireo Auto Invoice Zero Subtotal Orders**, per store view if needed:
+
+| Setting | Path | Default |
+|---|---|---|
+| Enabled | `yireo_auto_invoice_zero_subtotal_orders/general/enabled` | No |
+| Invoice Immediately on Order Placement | `yireo_auto_invoice_zero_subtotal_orders/general/invoice_on_placement` | No |
 
 ### How it works
 Every 5 minutes, a cron job looks for orders that:
@@ -32,6 +37,20 @@ Every 5 minutes, a cron job looks for orders that:
 - can still be invoiced (not on hold, not in payment review, not canceled).
 
 These orders are invoiced offline. Results and errors are logged to `var/log/yireo_auto_invoice_zero_subtotal_orders.log`.
+
+### Invoice immediately on order placement
+When **Invoice Immediately on Order Placement** is enabled, qualifying orders are invoiced right after checkout (event `checkout_submit_all_after`), using the same rules as the cron job. A failure never blocks the placement of the order; the cron job stays active as a fallback.
+
+### Command line
+```bash
+bin/magento yireo:auto-invoice:run
+bin/magento yireo:auto-invoice:run --order=000000123
+```
+
+The command uses the same rules and settings as the cron job, prints the number of invoiced, skipped and failed orders and exits with a failure code when an order fails, the order does not exist or the cron job is already running.
+
+### User stories
+The behavior is described and linked to its tests in the [stories](stories) folder.
 
 ## Current status
 
