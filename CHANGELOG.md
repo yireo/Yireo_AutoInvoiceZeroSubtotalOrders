@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 28 December 2026
+### Added
+- Optional setting "Invoice Immediately on Order Placement" (disabled by default) to invoice free orders right after checkout, including multishipping orders, instead of waiting for the cron job
+- Console command `bin/magento yireo:auto-invoice:run` (optionally with `--order=<increment ID>`) to invoice free orders on demand, which reports the number of invoiced, skipped and failed orders
+
+### Changed
+- The invoicing logic is shared between the cron job, order placement and the command via `Model\OrderInvoicer` and `Model\AutoInvoiceRunner`; `Cron\AutoInvoice` keeps its name but now only takes `AutoInvoiceRunner` in its constructor, and `Cron\AutoInvoice::LOCK_NAME` moved to `Model\AutoInvoiceRunner::LOCK_NAME`
+- The configured free order status is now also checked for every single order, not only when searching for orders
+
+### Fixed
+- Configuration values are now always read with the store scope, so the settings are respected per store
+- The cron job, order placement and the command can no longer create a second invoice for the same order when they run at the same time
+
 ## [2.0.0] - 25 November 2026
 ### Added
 - Admin ACL resource for the module configuration section
